@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tic Tac Toe - Navy UI</title>
+
+<style>
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        background: linear-gradient(135deg, #0a1f44, #112d63);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+        color: #fff;
+    }
+
+    .container {
+        text-align: center;
+        background: rgba(255,255,255,0.08);
+        padding: 20px;
+        border-radius: 15px;
+        backdrop-filter: blur(12px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+
+    h1 {
+        margin-bottom: 10px;
+        color: #cce0ff;
+    }
+
+    .status {
+        margin: 10px 0;
+        font-size: 18px;
+        color: #a8c6ff;
+    }
+
+    .board {
+        display: grid;
+        grid-template-columns: repeat(3, 80px);
+        gap: 10px;
+        justify-content: center;
+        margin: 20px 0;
+    }
+
+    .cell {
+        width: 80px;
+        height: 80px;
+        background: rgba(255,255,255,0.15);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 32px;
+        cursor: pointer;
+        border-radius: 10px;
+        transition: 0.3s;
+    }
+
+    .cell:hover {
+        background: rgba(255,255,255,0.3);
+        transform: scale(1.08);
+    }
+
+    button {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        background: #1f4aa8;
+        color: white;
+        font-size: 16px;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        background: #163b87;
+    }
+
+    select {
+        padding: 6px;
+        border-radius: 5px;
+        margin-top: 10px;
+        background: #1f4aa8;
+        color: white;
+        border: none;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🔷 Tic Tac Toe</h1>
+    <div class="status" id="status">Player X's Turn</div>
+
+    <div class="board" id="board"></div>
+
+    <button onclick="restartGame()">Restart</button><br><br>
+
+    Mode:
+    <select id="mode">
+        <option value="pvp">Player vs Player</option>
+        <option value="ai">Player vs AI</option>
+    </select>
+</div>
+
+<script>
+const board = document.getElementById("board");
+const statusText = document.getElementById("status");
+const modeSelect = document.getElementById("mode");
+
+let cells = [];
+let currentPlayer = "X";
+let gameState = ["","","","","","","","",""];
+let gameActive = true;
+
+function createBoard() {
+    board.innerHTML = "";
+    cells = [];
+
+    for (let i = 0; i < 9; i++) {
+        let cell = document.createElement("div");
+        cell.classList.add("cell");
+        cell.dataset.index = i;
+        cell.addEventListener("click", handleClick);
+        board.appendChild(cell);
+        cells.push(cell);
+    }
+}
+
+function handleClick(e) {
+    const index = e.target.dataset.index;
+
+    if (gameState[index] !== "" || !gameActive) return;
+
+    makeMove(index, currentPlayer);
+
+    if (checkWinner()) return;
+
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+    statusText.innerText = `Player ${currentPlayer}'s Turn`;
+
+    if (modeSelect.value === "ai" && currentPlayer === "O") {
+        setTimeout(aiMove, 200); // ⚡ Faster AI
+    }
+}
+
+function makeMove(index, player) {
+    gameState[index] = player;
+    cells[index].innerText = player;
+}
+
+// 🧠 Improved AI
+function aiMove() {
+    let move = findBestMove();
+    makeMove(move, "O");
+
+    if (checkWinner()) return;
+
+    currentPlayer = "X";
+    statusText.innerText = "Player X's Turn";
+}
+
+function findBestMove() {
+    // Try to win
+    for (let i = 0; i < 9; i++) {
+        if (gameState[i] === "") {
+            gameState[i] = "O";
+            if (checkWinnerRaw("O")) {
+                gameState[i] = "";
+                return i;
+            }
+            gameState[i] = "";
+        }
+    }
+
+    // Block player
+    for (let i = 0; i < 9; i++) {
+        if (gameState[i] === "") {
+            gameState[i] = "X";
+            if (checkWinnerRaw("X")) {
+                gameState[i] = "";
+                return i;
+            }
+            gameState[i] = "";
+        }
+    }
+
+    // Center priority
+    if (gameState[4] === "") return 4;
+
+    // Random fallback
+    let emptyCells = gameState
+        .map((val, idx) => val === "" ? idx : null)
+        .filter(val => val !== null);
+
+    return emptyCells[Math.floor(Math.random() * emptyCells.length)];
+}
+
+function checkWinnerRaw(player) {
+    const patterns = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+
+    return patterns.some(([a,b,c]) =>
+        gameState[a] === player &&
+        gameState[b] === player &&
+        gameState[c] === player
+    );
+}
+
+function checkWinner() {
+    const winPatterns = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+
+    for (let pattern of winPatterns) {
+        let [a,b,c] = pattern;
+
+        if (gameState[a] &&
+            gameState[a] === gameState[b] &&
+            gameState[a] === gameState[c]) {
+
+            statusText.innerText = `🎉 Player ${gameState[a]} Wins!`;
+            gameActive = false;
+            return true;
+        }
+    }
+
+    if (!gameState.includes("")) {
+        statusText.innerText = "😲 It's a Draw!";
+        gameActive = false;
+        return true;
+    }
+
+    return false;
+}
+
+function restartGame() {
+    gameState = ["","","","","","","","",""];
+    currentPlayer = "X";
+    gameActive = true;
+    statusText.innerText = "Player X's Turn";
+    createBoard();
+}
+
+createBoard();
+</script>
+
+</body>
+</html>
